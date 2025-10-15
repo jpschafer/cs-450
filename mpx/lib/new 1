@@ -1,0 +1,35 @@
+int changeToSubDirectory(uint16_t sector) {
+    free(_CurrentDirectory);
+
+    uint16_t currSector = sector;
+    int numSectors = 0;
+    int numDirEntriesPerSector =  _BootSector.bytesPerSector / DIR_ENTRY_SIZE;
+    
+    // Need to know how many sectors this covers to know how much memory to allocate
+    do {
+        currSector = _FATTables.fat1[currSector];
+        numSectors++;
+    } while (currSector != UNUSED && currSector < RESERVED_CLUSTER_BEGIN);
+
+    _CurrentDirectory = malloc(sizeof(dir_entry) * numSectors * numDirEntriesPerSector);
+
+    currSector = sector;
+
+    for (int i = 0; i < numSectors; i++, currSector = _FATTables.fat1[currSector]) {
+        dir_entry *dirs = _loadSectorAsDirectoryEntries(DATA_AREA_OFFSET + currSector - 2);
+
+        for (int j = 0; j < numDirEntriesPerSector; j++) {
+            memcpy(
+                &_CurrentDirectory[(i * numDirEntriesPerSector) + j],
+                &dirs[j],
+                sizeof(dir_entry));
+        }
+
+        free(dirs);
+    }
+
+    _isCurrentRoot = false;
+    _CurrDirSize = (_BootSector.bytesPerSector / DIR_ENTRY_SIZE) * numSectors;
+    return _CurrDirSize;
+}
+setFilename(_getIndexOfFileWithName("1984", "TXT"), "2084", "TxT");
